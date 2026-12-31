@@ -4,9 +4,9 @@ document.addEventListener('error', event=>{
   const image=event.target
   if (!(image instanceof HTMLImageElement) || !image.isConnected) return
   const path=image.getAttribute('src')||''
-  const match=path.match(/^img\/(v?\d+)\.(?:jpg|webp)(\?retry=1)?$/)
+  const match=path.replace('?v=3','').match(/^img\/(v?\d+)\.(?:jpg|webp)(\?retry=1)?$/)
   if(!match) return
-  const fallback=match[2]?'small/'+match[1]+'.webp':path+'?retry=1'
+  const fallback=match[2]?'small/'+match[1]+'.webp':path.split('?')[0]+'?retry=1'
   setTimeout(()=>{
     if(image.isConnected && image.getAttribute('src')===path)image.src=fallback
   },match[2]?100:250)
@@ -293,7 +293,10 @@ function calculator(){return calc().replace('class="content calculator"','class=
 function draw(){
 document.body.className='t'+theme
 let blocks={p:productSection,c:calculator,g:work,w:processBlock,f:faq,e:end}
-let front=route?'':`<div id="home" class="stage">${header()}${heroContent()}</div><div class="long">${[...['pgwcfe','cpwgfe','pgcwfe','pcgwfe','gpcwfe'][theme-1]].map(k=>blocks[k]()).join('')}</div>`;$('main').innerHTML=(route?page(route)||front:front)+`<div class="toolbar">${btn('choose','Все макеты '+icon('up'))}${btn('edit','Управление сайтом')}<span>Демо • Иллюстрации и условные тарифы</span></div><div class="dock">${btn('choose','Каталог')}${btn('admin','Админка')}${btn('tourstart','Показ')}${ib('older','Предыдущий макет','prev')}<small>0${theme} / 05</small>${ib('newer','Следующий макет','arrow')}</div>`
+let front=route?'':`<div id="home" class="stage">${header()}${heroContent()}</div><div class="long">${[...['pgwcfe','cpwgfe','pgcwfe','pcgwfe','gpcwfe'][theme-1]].map(k=>blocks[k]()).join('')}</div>`;
+const content = route ? page(route) : front
+$('main').innerHTML = `<div class="pageScroll">${content}<div class="toolbar">${btn('choose','Все макеты '+icon('up'))}${btn('edit','Управление сайтом')}<span>Демо • Иллюстрации и условные тарифы</span></div></div>
+<div class="dock" role="navigation" aria-label="Управление макетами">${btn('choose','Каталог')}${btn('admin','Админка')}${btn('tourstart','Показ')}${ib('older','Предыдущий макет','prev')}<small>0${theme} / 05</small>${ib('newer','Следующий макет','arrow')}</div>`
 fastCalc();if($('#calc'))compute();document.title=names[theme-1]+' — Окна Роста'
 }
 function jump(id){
@@ -314,7 +317,15 @@ if(document.body.classList.contains('admin')){adminAct(a).catch(e=>$('.notice').
 if(a==='gallery')filter='Все'
 if(['home','products','gallery','calc','contacts','making'].includes(a))return gotoPage(a)
 if(a.startsWith('job-'))return gotoPage(a)
-if(a.startsWith('filter')){filter=['Все',...labels][+a.at(-1)];let y=scrollY;draw();scrollTo(0,y);$('[data-act="'+a+'"]').focus({preventScroll:true});return}
+if(a.startsWith('filter')){
+  filter=['Все',...labels][+a.at(-1)]
+  const y=$('.pageScroll').scrollTop
+  draw()
+  if(tour)tourBar()
+  $('.pageScroll').scrollTop=y
+  $('[data-act="'+a+'"]').focus({preventScroll:true})
+  return
+}
 if(a==='admin'){location.hash='admin';return}
 if(a==='choose'){location.hash='catalog';return}
 if(a==='older'||a==='newer'){location.hash=String((theme+(a==='newer'?0:3))%5+1)+(route?'/'+route:'');return}
@@ -333,7 +344,7 @@ if(a==='lead'||a==='quote'){scene=a==='quote'?3:0;lead()}
 if(a==='part0'||a==='part1')panel(a==='part0'?'Стеклопакет':'Профиль ПВХ','<p>'+(a==='part0'?'Между стёклами находятся герметичные камеры. При подборе учитываем, солнечная ли сторона и выходят ли окна на шумную улицу.':'Из профиля собирают раму и створки. На замере уточним глубину проёма и подберём подходящую систему.')+'</p>'+go())
 if(a==='edit')location.hash='admin/photos'
 }
-const views=names.map((_,i)=>'img/v'+i+'.jpg')
+const views=names.map((_,i)=>'img/v'+i+'.jpg?v=3')
 const lines=['Выбор по архитектуре','Расчёт в реальном времени','Подбор по задаче семьи','Интерактивная витрина','Сравнение двух сезонов']
 function directory(){
 document.body.className='directory'
@@ -361,7 +372,7 @@ tourBar()
 window.scrollTo(0,0)}
 history.scrollRestoration='manual'
 window.onhashchange=()=>{
-if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!modal.open&&!tour&&!location.hash.startsWith('#admin'))document.startViewTransition(start)
+if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches&&!modal.open&&!tour&&!location.hash.startsWith('#admin'))document.startViewTransition(start)
 else start()
 }
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||modal.open||e.target.matches('input,select,textarea'))return
@@ -383,6 +394,8 @@ let prev=$('.dock')
 if(prev)prev.remove()
 let box=document.createElement('div')
 box.className='dock showmode'
+box.setAttribute('role','navigation')
+box.setAttribute('aria-label','Управление показом')
 box.innerHTML=`${ib('tourprev','Назад по презентации','prev')}<span>${step+1} / ${tourRoutes.length}　${tourNames[step]}</span>${ib('tournext','Вперёд по презентации','arrow')}${btn('tourend','Завершить')}`
 $('main').append(box)
 }
