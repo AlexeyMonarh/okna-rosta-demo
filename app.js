@@ -1,4 +1,16 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+// Повторяем только загрузку изображений каталога. Личные файлы не отправляются.
+document.addEventListener('error', event=>{
+  const image=event.target
+  if (!(image instanceof HTMLImageElement) || !image.isConnected) return
+  const path=image.getAttribute('src')||''
+  const match=path.match(/^img\/(v?\d+)\.(?:jpg|webp)(\?retry=1)?$/)
+  if(!match) return
+  const fallback=match[2]?'small/'+match[1]+'.webp':path+'?retry=1'
+  setTimeout(()=>{
+    if(image.isConnected && image.getAttribute('src')===path)image.src=fallback
+  },match[2]?100:250)
+},true)
 const photos=['Дом у леса','Профиль окна','Окно в гостиной','Дом с мансардой','Выход на террасу','Входная дверь','Светлая лоджия','Фурнитура окна','Сборка рамы','Вид на террасу','Дом с арочным окном','Разрез профильной системы','Кот на подоконнике','Зимняя панорама']
 const pics=photos.map((_,i)=>'img/'+i+'.webp')
 const choices=['Окно','Балкон','Дверь']
